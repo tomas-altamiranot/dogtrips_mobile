@@ -1,0 +1,347 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands,es-tabla]{babel}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+
+\definecolor{navy}{HTML}{1B2F49}
+\definecolor{coral}{HTML}{E27D60}
+\definecolor{arena}{HTML}{F6F3EB}
+
+\titleformat{\section}{\Large\bfseries\color{navy}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\large\bfseries\color{navy}}{\thesubsection}{0.5em}{}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parskip}{5pt}
+\setlength{\parindent}{0pt}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,frame=single,
+  rulecolor=\color{black!25},backgroundcolor=\color{arena},columns=fullflexible,
+  keywordstyle=\color{navy}\bfseries,commentstyle=\color{black!55}}
+
+\newcommand{\captura}[2]{%
+  \begin{minipage}[t]{0.3\textwidth}\centering
+    \IfFileExists{capturas/#1.png}%
+      {\fbox{\includegraphics[width=0.96\linewidth]{capturas/#1.png}}}%
+      {\fbox{\parbox[c][7.5cm][c]{0.9\linewidth}{\centering\footnotesize Falta\\\texttt{capturas/\detokenize{#1}.png}}}}\\[3pt]
+    {\small #2}
+  \end{minipage}}
+
+\begin{document}
+
+% ───────────────────────────── Portada ─────────────────────────────
+\begin{titlepage}
+  \centering
+  \vspace*{1.5cm}
+  {\large Universidad Anáhuac Mayab\par}
+  {\normalsize División de Ingeniería y Ciencias Exactas\par}
+  \vspace{2cm}
+  \includegraphics[width=0.38\textwidth]{../../assets/imagenes/logo.png}\par
+  \vspace{1.2cm}
+  {\Huge\bfseries\color{navy} DogTrips\par}
+  \vspace{0.3cm}
+  {\Large Aplicación móvil con comunicación web\par}
+  \vspace{0.3cm}
+  {\large\itshape Proyecto final · Programación de Dispositivos Móviles\par}
+  \vfill
+  {\large\bfseries Integrante\par}
+  {\large Tomás Altamirano (00494957)\par}
+  \vspace{0.8cm}
+  {\normalsize Profesor: Fernando de Jesús Martínez Chacón\par}
+  {\normalsize Periodo 202660 · 30 de noviembre de 2026\par}
+  \vspace{0.6cm}
+  {\small Código: \texttt{github.com/tomas-altamiranot/dogtrips\_mobile} y
+   \texttt{github.com/tomas-altamiranot/dogtrips\_backendBDA}\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ───────────────────────────── 1. Resumen ─────────────────────────────
+\section{Resumen del proyecto}
+
+\subsection{Motivación}
+Contratar a alguien para pasear a tu perro es un acto de confianza, y hoy se
+resuelve de boca en boca o en grupos de vecinos: no hay forma de saber quién
+trabaja cerca, qué experiencia tiene ni cuánto cobra. DogTrips nació en
+5.º semestre como una lista de requerimientos escrita a mano para Ingeniería de
+Software (con Isaac Padilla y Stephanie Bayona); en 6.º se construyó como sitio
+web, y en el 2.º parcial de esta materia se volvió una app móvil que funcionaba
+solo con datos locales.
+
+\subsection{Objetivos}
+\begin{enumerate}
+  \item Que el dueño de un perro encuentre en un mapa a los paseadores cercanos,
+        revise su perfil y reserve un paseo para uno o varios de sus perros.
+  \item \textbf{Nuevo en esta entrega:} conectar la app a un servicio web real
+        (API REST en Django) que registra y consulta la información en una base
+        de datos PostgreSQL en la nube (Neon).
+  \item Que la app siga siendo útil sin conexión, guardando sus datos en el
+        teléfono (SQLite y un archivo plano JSON).
+\end{enumerate}
+
+\subsection{Alcance}
+La app cubre el lado del \textbf{dueño} del marketplace: registro, mascotas con
+foto, mapa con GPS, perfil del paseador, reservas y cancelaciones. El lado del
+paseador (aceptar paseos, registrar el recorrido) queda fuera; los paseadores los
+administra DogTrips desde el servidor. Plataforma: Android (emulador Pixel 9).
+
+\textbf{Qué cambió respecto al 2.º parcial:}
+\begin{itemize}
+  \item Los paseadores ya no se inventan en el teléfono: vienen del servidor.
+  \item Reservar pasa por el servidor, que \textbf{garantiza} que el paseador no
+        tenga dos paseos a la misma hora y calcula el costo oficial.
+  \item Se agregó un archivo plano JSON como caché sin conexión.
+  \item Interfaz con fotografías reales (encabezados, estados vacíos, perfiles).
+\end{itemize}
+
+% ───────────────────────────── 2. Requerimientos ─────────────────────────────
+\section{Requerimientos y reglas de negocio}
+
+\subsection{Requerimientos funcionales}
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}l X l@{}}
+\toprule
+\textbf{ID} & \textbf{Requerimiento} & \textbf{Dónde} \\
+\midrule
+RF-01 & El dueño se registra con su nombre la primera vez; la app crea su cuenta en el servidor y guarda el token. & Bienvenida \\
+RF-02 & El dueño protege la app con un PIN de 4 dígitos y, opcionalmente, con huella. & Seguridad / Bloqueo \\
+RF-03 & El dueño registra, edita y borra mascotas (nombre, raza, tamaño, edad, notas, foto). & Mis mascotas \\
+RF-04 & La foto de la mascota se toma con la \textbf{cámara} o se elige de la galería. & Formulario de mascota \\
+RF-05 & La app obtiene la ubicación con \textbf{GPS} y muestra a los paseadores en un mapa, resaltando a los que están a menos de 5 km. & Mapa \\
+RF-06 & La lista de paseadores se descarga del \textbf{servicio web}; sin conexión se usa la última copia guardada. & Mapa \\
+RF-07 & El dueño consulta el perfil de un paseador: calificación, paseos, tarifa, experiencia, verificación y habilidades. & Perfil del paseador \\
+RF-08 & El dueño reserva un paseo: elige perros, fecha, hora, duración e instrucciones (con dictado por voz). Ve el costo antes de confirmar. & Nueva reserva \\
+RF-09 & La reserva se \textbf{registra en la base de datos del servidor}; si el horario ya está ocupado, se informa al usuario. & Nueva reserva \\
+RF-10 & El dueño consulta sus reservas (próximas e historial), con el estado actualizado desde el servidor. & Mis reservas \\
+RF-11 & El dueño cancela una reserva futura; el horario se libera en el servidor. & Detalle de reserva \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Requerimientos no funcionales}
+\begin{itemize}
+  \item \textbf{Sin conexión:} mascotas, reservas y paseadores se pueden consultar sin red.
+  \item \textbf{Seguridad:} el PIN se guarda como hash con sal; el token del
+        servidor se guarda solo como hash SHA-256 en PostgreSQL.
+  \item \textbf{Errores:} todo error de red o de datos se muestra con un mensaje
+        entendible; la app nunca se queda cargando para siempre (tiempo límite de 12 s).
+  \item \textbf{Permisos:} si se niega la cámara o la ubicación, la app explica qué pasó y sigue funcionando.
+\end{itemize}
+
+\subsection{Reglas de negocio}
+\begin{enumerate}[label=\textbf{RN-\arabic*}]
+  \item \textbf{Tarifa} (del documento de requerimientos de 5.º semestre: “se
+        calculará una tarifa basada en la duración del paseo, el número de
+        mascotas paseadas, peso y complexión de la mascota”):
+        \[ \text{costo} = \sum_{i} \text{tarifa\_hora} \times \frac{\text{minutos}}{60} \times f_{\text{tamaño}} \times 0.9^{\,i} \]
+        con $f$ = 1.00 (pequeño), 1.15 (mediano), 1.30 (grande). El perro más
+        grande paga completo ($i=0$) y cada perro adicional tiene 10\,\% de
+        descuento compuesto. El total se redondea a pesos.
+  \item La duración solo puede ser de 30, 60 o 90 minutos.
+  \item No se puede reservar en el pasado.
+  \item Una reserva lleva al menos un perro, y los perros deben ser del dueño.
+  \item \textbf{Un paseador no puede tener dos paseos activos que se traslapen}
+        (lo garantiza el servidor aunque dos dueños reserven al mismo instante).
+  \item Un mismo perro no puede tener dos paseos al mismo tiempo.
+  \item La reserva se confirma sola al crearse; el dueño puede cancelarla
+        mientras no haya empezado.
+  \item El costo oficial es el que calcula el servidor; el de la app es una vista previa.
+  \item Una mascota con paseos registrados en el servidor se conserva allá como historial.
+\end{enumerate}
+
+% ───────────────────────────── 3. Arquitectura ─────────────────────────────
+\section{Diagrama conceptual: vista de implementación}
+
+La figura~\ref{fig:impl} muestra los componentes que se ejecutan y dónde viven.
+La app está en capas: las \emph{pantallas} solo hablan con el
+\texttt{Sincronizador}; este decide si la información viene del servidor
+(\texttt{Api}) o del teléfono (\texttt{BaseDatos} y \texttt{CachePaseadores}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  caja/.style={draw=navy, fill=white, rounded corners=3pt, align=center,
+               minimum width=2.9cm, minimum height=0.9cm, line width=0.6pt},
+  hw/.style={caja, draw=black!45, fill=black!4},
+  bd/.style={caja, draw=coral, fill=coral!8},
+  flecha/.style={-{Stealth[length=2.2mm]}, line width=0.6pt, draw=navy},
+  nodo/.style={draw=black!35, dashed, rounded corners=6pt, inner sep=8pt},
+]
+% Teléfono
+\node[caja] (pant) {\textbf{pantallas/}\\Inicio, Mapa, Perfil,\\Reserva, Mis reservas…};
+\node[caja, below=0.7cm of pant] (sync) {\textbf{Sincronizador}\\\texttt{sincronizador.dart}};
+\node[caja, below left=0.8cm and -0.6cm of sync] (api) {\textbf{Api}\\\texttt{api.dart} (http)};
+\node[caja, below right=0.8cm and -0.6cm of sync] (bdl) {\textbf{BaseDatos}\\\texttt{base\_datos.dart}};
+\node[bd, below=0.6cm of bdl, xshift=-0.9cm, minimum width=2.2cm] (sqlite) {SQLite\\\texttt{dogtrips.db}};
+\node[bd, right=0.3cm of sqlite, minimum width=2.2cm] (json) {Archivo JSON\\\texttt{paseadores\_cache}};
+\node[hw, right=0.9cm of pant] (hw) {\textbf{Gadgets}\\Cámara · GPS\\Micrófono · Huella};
+\node[caja, left=0.9cm of pant] (mod) {\textbf{modelos/}\\Dueno, Mascota,\\Paseador, Reserva};
+
+\begin{scope}[on background layer]
+  \node[nodo, fit=(pant)(sync)(api)(bdl)(sqlite)(json)(hw)(mod),
+        label={[navy,font=\small\bfseries]above:Teléfono Android (emulador Pixel 9) · Flutter 3.50}] (tel) {};
+\end{scope}
+
+% Servidor
+\node[caja, below=2.3cm of api, xshift=-0.4cm] (django) {\textbf{API REST}\\Django 6 + DRF\\\texttt{views} → \texttt{services}};
+\node[bd, right=2.2cm of django] (pg) {\textbf{PostgreSQL 18}\\Neon (nube)\\5 tablas};
+
+\begin{scope}[on background layer]
+  \node[nodo, fit=(django), label={[navy,font=\small\bfseries]below:Laptop · \texttt{10.0.2.2:8000}}] {};
+  \node[nodo, fit=(pg), label={[navy,font=\small\bfseries]below:Internet}] {};
+\end{scope}
+
+\draw[flecha] (pant) -- (sync);
+\draw[flecha] (sync) -- (api);
+\draw[flecha] (sync) -- (bdl);
+\draw[flecha] (bdl.south) ++(-0.9,0) -- (sqlite);
+\draw[flecha] (sync.east) -| (json.north);
+\draw[flecha] (pant) -- (hw);
+\draw[flecha, dashed] (pant) -- (mod);
+\draw[flecha, coral, line width=0.9pt] (api) -- node[left, align=right, text=black]{HTTP + JSON\\\texttt{Authorization: Token}} (django);
+\draw[flecha, coral, line width=0.9pt] (django) -- node[above, text=black]{SQL sobre TLS} (pg);
+\end{tikzpicture}
+\caption{Vista de implementación de DogTrips. Las flechas indican “usa”.}
+\label{fig:impl}
+\end{figure}
+
+\subsection{Responsabilidad de cada pieza}
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\toprule
+\textbf{Componente} & \textbf{Responsabilidad} \\
+\midrule
+\texttt{pantallas/} & Dibujar y reaccionar al usuario. No escriben SQL ni HTTP. \\
+\texttt{Sincronizador} & Decide el orden: reservar y cancelar van \emph{primero} al servidor (que garantiza el horario) y después se apuntan en SQLite; mascotas y nombre se guardan primero en el teléfono y se suben “si se puede”. \\
+\texttt{Api} & Única clase que habla HTTP: arma las peticiones, pone el token, aplica el tiempo límite y convierte cada error en un mensaje para el usuario. \\
+\texttt{BaseDatos} & Única clase que habla con SQLite (5 tablas + sesión). \\
+\texttt{CachePaseadores} & Escribe y lee el archivo plano JSON con la última respuesta del servidor. \\
+API Django & Valida, aplica las reglas de negocio en \texttt{services.py} dentro de transacciones y responde JSON. \\
+PostgreSQL (Neon) & Fuente de verdad de dueños, paseadores, mascotas y reservas. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Flujo de una reserva}
+\begin{enumerate}
+  \item La pantalla \emph{Nueva reserva} arma la reserva y llama a \texttt{Sincronizador.reservar()}.
+  \item Si el dueño aún no tiene cuenta en el servidor, se registra (\texttt{POST /api/duenos/}) y guarda el token en SQLite.
+  \item Los perros que aún no se habían subido se suben (\texttt{POST /api/mascotas/}).
+  \item \texttt{POST /api/reservas/}. En el servidor, \texttt{services.crear\_reserva} abre una
+        transacción, bloquea al paseador (\texttt{SELECT … FOR UPDATE}), revisa el horario,
+        calcula el costo e inserta la reserva y sus perros. Si el horario está ocupado responde \textbf{409}.
+  \item Con la respuesta \textbf{201}, la app guarda la reserva en SQLite con el id y el costo del servidor.
+\end{enumerate}
+
+% ───────────────────────────── 4. Almacenamiento ─────────────────────────────
+\section{Almacenamiento}
+
+\subsection{En el teléfono}
+\textbf{SQLite} (\texttt{lib/datos/base\_datos.dart}), versión 5 del esquema:
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\toprule
+\textbf{Tabla} & \textbf{Contenido} \\
+\midrule
+\texttt{dueno} & Nombre, hash y sal del PIN, si usa huella (una sola fila). \\
+\texttt{mascotas} & Perros del dueño, ruta de la foto y \texttt{remoto\_id} (su id en el servidor). \\
+\texttt{paseadores} & Copia local de los paseadores del servidor. \\
+\texttt{reservas} & Reservas con fecha, duración, estado, costo y \texttt{remoto\_id}. \\
+\texttt{reserva\_mascotas} & Tabla intermedia: qué perros van en cada paseo. \\
+\texttt{sesion\_api} & Id del dueño en el servidor y su token. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Archivo plano} (\texttt{lib/datos/cache\_paseadores.dart}):
+\texttt{paseadores\_cache.json} en la carpeta privada de la app. Guarda la última
+respuesta del servidor \emph{tal cual} y la fecha en que se descargó. Sin red, el mapa
+se dibuja con este archivo y avisa “Sin conexión: paseadores del 29 nov, 20:15”.
+Se escribe en un archivo temporal y luego se renombra, para que una escritura
+interrumpida nunca deje el archivo dañado.
+
+Las \textbf{fotos} de las mascotas se guardan como archivos en la carpeta de la app;
+en SQLite solo va su ruta.
+
+\subsection{En el servidor}
+PostgreSQL 18 en Neon con las tablas \texttt{dueno}, \texttt{paseador},
+\texttt{mascota}, \texttt{reserva} y \texttt{reserva\_mascota}
+(script \texttt{bd/postgres/01\_esquema.sql} del repositorio del backend). La regla
+RN-5 la garantiza la propia base con una restricción de exclusión:
+
+\begin{lstlisting}[language=SQL]
+CONSTRAINT reserva_sin_traslape EXCLUDE USING gist (
+    paseador_id                  WITH =,
+    tstzrange(inicio, fin, '[)') WITH &&
+) WHERE (estado IN ('pendiente', 'confirmada'))
+\end{lstlisting}
+
+\subsection{Servicios web}
+\begin{center}
+\small
+\begin{tabular}{@{}l l l@{}}
+\toprule
+\textbf{Método} & \textbf{Ruta} & \textbf{Uso en la app} \\
+\midrule
+POST & \texttt{/api/duenos/} & Crear la cuenta (devuelve el token) \\
+PATCH & \texttt{/api/duenos/yo/} & Cambiar el nombre \\
+GET & \texttt{/api/paseadores/} & Mapa \\
+POST / PUT / DELETE & \texttt{/api/mascotas/…} & Registrar, editar, borrar mascotas \\
+GET / POST & \texttt{/api/reservas/} & Mis reservas / Reservar \\
+POST & \texttt{/api/reservas/<id>/cancelar/} & Cancelar \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% ───────────────────────────── 5. Guía de usuario ─────────────────────────────
+\section{Guía de usuario}
+\input{guia_usuario}
+
+% ───────────────────────────── 6. Rúbrica ─────────────────────────────
+\section{Correspondencia con la rúbrica}
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\toprule
+\textbf{Criterio} & \textbf{Dónde se cumple} \\
+\midrule
+Uso de imágenes & Logo, fotos en el Inicio, el perfil del paseador y los estados vacíos; foto de cada mascota. \\
+Listas con desplazamiento & Mis mascotas, Mis reservas (deslizar para actualizar), hoja de paseadores en el mapa, Inicio. \\
+Navegación & Rutas con nombre y menú lateral; animación Hero del mapa al perfil. \\
+Paso de información & \texttt{ArgsPaseador} (paseador + perros elegidos) de Inicio → Mapa → Perfil → Reserva; \texttt{ReservaCompleta} al detalle. \\
+Formularios & Texto (nombre, raza, notas, instrucciones), numérico (edad, PIN), lógico (casillas de perros, huella), selector de fecha y hora, selector de tamaño y duración. \\
+Gadgets & Cámara (foto de la mascota) y GPS (mapa); además micrófono (dictado) y biométrico. \\
+Almacenamiento interno & SQLite (6 tablas) + archivo plano JSON + archivos de foto. \\
+Servicios web & Registro (\texttt{POST}) y consulta (\texttt{GET}) contra PostgreSQL vía API REST, con manejo de errores (sin red, tiempo límite, 401, 409). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Limitaciones y trabajo futuro}
+\begin{itemize}
+  \item El backend corre en la laptop; en producción iría en un servidor con HTTPS.
+  \item El token se guarda en SQLite; lo ideal sería el almacén seguro del sistema (Keystore).
+  \item Falta la app del paseador (aceptar paseos, registrar el recorrido real para cobrar por distancia).
+  \item Las fotos de las mascotas no se suben al servidor.
+\end{itemize}
+
+\end{document}

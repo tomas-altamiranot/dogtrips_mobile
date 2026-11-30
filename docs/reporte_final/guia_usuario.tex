@@ -1,0 +1,80 @@
+% Guía de usuario. Se incluye desde reporte.tex.
+
+\textbf{Antes de empezar.} El servidor debe estar corriendo en la laptop
+(\texttt{uv run python api/manage.py runserver 0.0.0.0:8000}) y la app se abre en el
+emulador con \texttt{flutter run}. Sin servidor la app sigue funcionando con lo
+guardado en el teléfono, pero no puede reservar.
+
+\subsection{Primer uso y perfil}
+\begin{center}
+\captura{01_bienvenida}{1. Bienvenida}\hfill
+\captura{02_inicio}{2. Inicio}\hfill
+\captura{03_menu}{3. Menú lateral}
+\end{center}
+\begin{enumerate}
+  \item La primera vez la app pregunta tu nombre. Al tocar \emph{Comenzar} se crea
+        tu cuenta en el servidor de DogTrips.
+  \item Después puedes crear un PIN de 4 dígitos y activar la huella; se pedirán
+        cada vez que abras la app. Si lo omites, lo puedes activar luego con
+        \emph{Proteger mi cuenta}.
+  \item El \textbf{Inicio} te saluda y muestra a tus perros. Con el lápiz cambias tu nombre.
+  \item El \textbf{menú lateral} (icono de tres rayas) lleva a todas las secciones.
+\end{enumerate}
+
+\subsection{Mis mascotas}
+\begin{center}
+\captura{04_form_mascota}{4. Nuevo perro}\hfill
+\captura{05_mis_mascotas}{5. Mis mascotas}\hfill
+\captura{06_camara}{6. Cámara o galería}
+\end{center}
+\begin{enumerate}
+  \item En \emph{Mis mascotas} toca \emph{Agregar}.
+  \item Toca el círculo de la cámara para \textbf{tomar una foto} o elegirla de la galería.
+  \item Escribe nombre, raza, tamaño (cambia la tarifa), edad y notas para el paseador. Toca \emph{Registrar}.
+  \item Para editar o borrar a un perro, tócalo en la lista.
+\end{enumerate}
+
+\subsection{Buscar paseador}
+\begin{center}
+\captura{07_mapa}{7. Mapa}\hfill
+\captura{08_perfil}{8. Perfil del paseador}\hfill
+\captura{09_sin_conexion}{9. Sin conexión}
+\end{center}
+\begin{enumerate}
+  \item En el Inicio elige qué perros saldrán y toca \emph{Buscar paseador}.
+  \item El mapa usa tu \textbf{ubicación GPS} (pide permiso la primera vez) y
+        dibuja un círculo de 5 km. Los paseadores dentro se ven resaltados; desliza
+        la hoja de abajo para ver la lista ordenada por cercanía.
+  \item Toca un paseador para ver su perfil: calificación, paseos, tarifa,
+        experiencia, si está verificado y sus habilidades.
+  \item Si no hay conexión, el mapa usa la última lista guardada y avisa de qué fecha es.
+\end{enumerate}
+
+\subsection{Reservar}
+\begin{center}
+\captura{10_nueva_reserva}{10. Nueva reserva}\hfill
+\captura{11_horario_ocupado}{11. Horario ocupado}\hfill
+\captura{12_mis_reservas}{12. Mis reservas}
+\end{center}
+\begin{enumerate}
+  \item En el perfil toca \emph{Reservar}. Marca los perros, elige día, hora y
+        duración (30, 60 o 90 min).
+  \item Escribe o \textbf{dicta} (icono del micrófono) las instrucciones para el paseador.
+  \item El costo se calcula en vivo. Toca \emph{Confirmar}: el servidor revisa que el
+        horario esté libre y registra la reserva.
+  \item Si otra persona ya reservó a ese paseador a esa hora, la app te lo dice y
+        puedes elegir otra.
+\end{enumerate}
+
+\subsection{Mis reservas y cancelación}
+\begin{center}
+\captura{13_detalle}{13. Detalle}\hfill
+\captura{14_cancelada}{14. Cancelada}
+\end{center}
+\begin{enumerate}
+  \item \emph{Mis reservas} muestra los próximos paseos y el historial.
+        \textbf{Desliza hacia abajo} para actualizar los estados desde el servidor.
+  \item Toca una reserva para ver el detalle: perros, horario, costo por perro e
+        instrucciones. Con \emph{Cómo llegar} se abre la ubicación en Google Maps.
+  \item \emph{Cancelar paseo} libera el horario en el servidor. Solo se puede antes de que empiece.
+\end{enumerate}
