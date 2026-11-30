@@ -265,7 +265,10 @@ class _PantallaMapaPaseadoresState extends State<PantallaMapaPaseadores> {
           return Column(
             children: [
               if (datos.avisoUbicacion != null)
-                _BarraAviso(texto: datos.avisoUbicacion!),
+                _BarraAviso(
+                  texto: datos.avisoUbicacion!,
+                  centroMerida: !datos.ubicacionReal,
+                ),
               Expanded(
                 // Stack: la hoja de paseadores flota encima del mapa.
                 child: Stack(
@@ -410,9 +413,12 @@ class _PinPaseador extends StatelessWidget {
 }
 
 class _BarraAviso extends StatelessWidget {
-  const _BarraAviso({required this.texto});
+  const _BarraAviso({required this.texto, required this.centroMerida});
 
   final String texto;
+
+  /// Si no se tiene la ubicacion real y el mapa se centro en Merida.
+  final bool centroMerida;
 
   @override
   Widget build(BuildContext context) {
@@ -430,7 +436,7 @@ class _BarraAviso extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              '$texto Mostrando el centro de Merida.',
+              centroMerida ? '$texto Mostrando el centro de Mérida.' : texto,
               style: const TextStyle(fontSize: 12.5),
             ),
           ),

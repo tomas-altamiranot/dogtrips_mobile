@@ -33,12 +33,12 @@
   rulecolor=\color{black!25},backgroundcolor=\color{arena},columns=fullflexible,
   keywordstyle=\color{navy}\bfseries,commentstyle=\color{black!55}}
 
-\newcommand{\captura}[2]{%
-  \begin{minipage}[t]{0.3\textwidth}\centering
-    \IfFileExists{capturas/#1.png}%
-      {\fbox{\includegraphics[width=0.96\linewidth]{capturas/#1.png}}}%
-      {\fbox{\parbox[c][7.5cm][c]{0.9\linewidth}{\centering\footnotesize Falta\\\texttt{capturas/\detokenize{#1}.png}}}}\\[3pt]
-    {\small #2}
+\newcommand{\captura}[3][0.3]{%
+  \begin{minipage}[t]{#1\textwidth}\centering
+    \IfFileExists{capturas/#2.png}%
+      {\fbox{\includegraphics[width=0.96\linewidth]{capturas/#2.png}}}%
+      {\fbox{\parbox[c][7.5cm][c]{0.9\linewidth}{\centering\footnotesize Falta\\\texttt{capturas/\detokenize{#2}.png}}}}\\[3pt]
+    {\small #3}
   \end{minipage}}
 
 \begin{document}
