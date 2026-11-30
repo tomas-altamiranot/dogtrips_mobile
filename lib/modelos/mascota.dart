@@ -43,6 +43,10 @@ class Mascota {
 
   final String notas;
 
+  /// Id de esta mascota en el servidor (PostgreSQL). Es null mientras no se
+  /// haya subido: una mascota creada sin red se sube al momento de reservar.
+  final int? remotoId;
+
   const Mascota({
     this.id,
     required this.nombre,
@@ -51,6 +55,7 @@ class Mascota {
     required this.edadMeses,
     this.fotoPath,
     this.notas = '',
+    this.remotoId,
   });
 
   bool get tieneFoto => fotoPath != null && fotoPath!.isNotEmpty;
@@ -64,7 +69,7 @@ class Mascota {
     return '$anos ${anos == 1 ? "año" : "años"} y $meses ${meses == 1 ? "mes" : "meses"}';
   }
 
-  Mascota copiarCon({int? id, String? fotoPath}) => Mascota(
+  Mascota copiarCon({int? id, String? fotoPath, int? remotoId}) => Mascota(
     id: id ?? this.id,
     nombre: nombre,
     raza: raza,
@@ -72,7 +77,18 @@ class Mascota {
     edadMeses: edadMeses,
     fotoPath: fotoPath ?? this.fotoPath,
     notas: notas,
+    remotoId: remotoId ?? this.remotoId,
   );
+
+  /// Lo que se manda al API. Sin foto ni ids locales: la foto se queda en el
+  /// telefono y el servidor asigna su propio id.
+  Map<String, Object?> aJsonApi() => {
+    'nombre': nombre,
+    'raza': raza,
+    'tamano': tamano.name,
+    'edad_meses': edadMeses,
+    'notas': notas,
+  };
 
   // SQLite solo guarda enteros, reales, texto y blobs: el enum viaja como su
   // nombre en texto y se reconstruye al leer.
@@ -84,6 +100,7 @@ class Mascota {
     'edad_meses': edadMeses,
     'foto_path': fotoPath,
     'notas': notas,
+    'remoto_id': remotoId,
   };
 
   factory Mascota.desdeMapa(Map<String, Object?> m) => Mascota(
@@ -94,5 +111,6 @@ class Mascota {
     edadMeses: m['edad_meses'] as int,
     fotoPath: m['foto_path'] as String?,
     notas: (m['notas'] as String?) ?? '',
+    remotoId: m['remoto_id'] as int?,
   );
 }

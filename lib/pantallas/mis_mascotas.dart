@@ -58,15 +58,22 @@ class _PantallaMisMascotasState extends State<PantallaMisMascotas> {
 
           final mascotas = snapshot.data!;
           if (mascotas.isEmpty) {
-            return const Center(
+            return Center(
               child: Padding(
-                padding: EdgeInsets.all(32),
+                padding: const EdgeInsets.all(32),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.pets, size: 56, color: ColoresDogTrips.coral),
-                    SizedBox(height: 14),
-                    Text(
+                    ClipOval(
+                      child: Image.asset(
+                        FotosDogTrips.perroJuega,
+                        width: 160,
+                        height: 160,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    const Text(
                       'Aún no registras a ningún perro.\n'
                       'Toca "Agregar" para empezar.',
                       textAlign: TextAlign.center,

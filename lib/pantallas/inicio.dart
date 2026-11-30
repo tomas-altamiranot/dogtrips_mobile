@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../datos/base_datos.dart';
+import '../datos/sincronizador.dart';
 import '../datos/seguridad.dart';
 import '../main.dart';
 import '../modelos/dueno.dart';
@@ -82,7 +83,9 @@ class _PantallaInicioState extends State<PantallaInicio> {
     try {
       // copiarCon y no Dueno(nombre: nuevo): guardarDueno reemplaza la fila
       // completa, y un Dueno nuevo traeria el PIN vacio y lo borraria.
-      await BaseDatos.instancia.guardarDueno(dueno.copiarCon(nombre: nuevo));
+      await Sincronizador.instancia.cambiarNombre(
+        dueno.copiarCon(nombre: nuevo),
+      );
       _recargar();
     } on ErrorDeDatos catch (e) {
       if (!mounted) return;
@@ -369,11 +372,8 @@ class _Encabezado extends StatelessWidget {
               'esperan su próxima aventura.';
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-      decoration: const BoxDecoration(
-        color: ColoresDogTrips.navy,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
-      ),
+      padding: const EdgeInsets.fromLTRB(20, 36, 20, 36),
+      decoration: encabezadoConFoto(FotosDogTrips.paseoCiudad),
       child: Row(
         children: [
           CircleAvatar(
@@ -441,8 +441,17 @@ class _SinMascotas extends StatelessWidget {
       ),
       child: Column(
         children: [
-          const Icon(Icons.pets, size: 44, color: ColoresDogTrips.coral),
-          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Image.asset(
+              FotosDogTrips.corgiFeliz,
+              height: 160,
+              width: double.infinity,
+              fit: BoxFit.cover,
+              alignment: const Alignment(0, -0.3),
+            ),
+          ),
+          const SizedBox(height: 16),
           const Text(
             'Preséntanos a tu perro',
             style: TextStyle(

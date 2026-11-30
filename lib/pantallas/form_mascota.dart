@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../datos/base_datos.dart';
+import '../datos/sincronizador.dart';
 import '../datos/fotos.dart';
 import '../main.dart';
 import '../modelos/mascota.dart';
@@ -150,12 +151,12 @@ class _PantallaFormMascotaState extends State<PantallaFormMascota> {
       );
 
       if (_editando) {
-        await BaseDatos.instancia.actualizarMascota(mascota);
+        await Sincronizador.instancia.editarMascota(mascota);
         // Solo despues de guardar bien se borra la foto vieja: si fallara el
         // guardado, la mascota seguiria apuntando a ella.
         if (_fotoNueva != null) await Fotos.borrar(widget.mascota!.fotoPath);
       } else {
-        await BaseDatos.instancia.insertarMascota(mascota);
+        await Sincronizador.instancia.crearMascota(mascota);
       }
 
       if (!mounted) return;
@@ -192,7 +193,7 @@ class _PantallaFormMascotaState extends State<PantallaFormMascota> {
     if (confirmado != true) return;
 
     try {
-      await BaseDatos.instancia.borrarMascota(m.id!);
+      await Sincronizador.instancia.borrarMascota(m);
       await Fotos.borrar(m.fotoPath);
       if (!mounted) return;
       Navigator.pop(context);

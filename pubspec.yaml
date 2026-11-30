@@ -47,6 +47,8 @@ dependencies:
   speech_to_text: ^7.5.0
   local_auth: ^3.0.2
   crypto: ^3.0.8
+  # Comunicacion con el API de DogTrips (Django + PostgreSQL).
+  http: ^1.2.2
 
 dev_dependencies:
   flutter_test:
@@ -73,6 +75,7 @@ flutter:
   # Logo e identidad de DogTrips, heredados de la version web de 6.o semestre.
   assets:
     - assets/imagenes/
+    - assets/imagenes/fotos/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

@@ -1,7 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../datos/base_datos.dart';
+import '../datos/sincronizador.dart';
 import '../main.dart';
 import '../modelos/reserva.dart';
 import 'avatar_mascota.dart';
@@ -24,7 +24,7 @@ class _PantallaMisReservasState extends State<PantallaMisReservas> {
   @override
   void initState() {
     super.initState();
-    _futuro = BaseDatos.instancia.listarReservas();
+    _futuro = Sincronizador.instancia.listarReservas();
   }
 
   Future<void> _abrirDetalle(ReservaCompleta r) async {
@@ -32,8 +32,16 @@ class _PantallaMisReservasState extends State<PantallaMisReservas> {
     // Al volver se recarga: pudo haberla cancelado en el detalle.
     if (!mounted) return;
     setState(() {
-      _futuro = BaseDatos.instancia.listarReservas();
+      _futuro = Sincronizador.instancia.listarReservas();
     });
+  }
+
+  /// Deslizar hacia abajo: vuelve a preguntar al servidor. Asi se ve, por
+  /// ejemplo, una reserva que el administrador cancelo desde Streamlit.
+  Future<void> _actualizar() async {
+    final nuevo = Sincronizador.instancia.listarReservas();
+    setState(() => _futuro = nuevo);
+    await nuevo;
   }
 
   @override
@@ -63,20 +71,23 @@ class _PantallaMisReservasState extends State<PantallaMisReservas> {
               .toList();
           final historial = todas.where((r) => !r.reserva.esProxima).toList();
 
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            children: [
-              if (proximas.isNotEmpty) ...[
-                const _Encabezado('Próximos paseos'),
-                for (final r in proximas)
-                  _TarjetaReserva(r: r, alTocar: () => _abrirDetalle(r)),
+          return RefreshIndicator(
+            onRefresh: _actualizar,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              children: [
+                if (proximas.isNotEmpty) ...[
+                  const _Encabezado('Próximos paseos'),
+                  for (final r in proximas)
+                    _TarjetaReserva(r: r, alTocar: () => _abrirDetalle(r)),
+                ],
+                if (historial.isNotEmpty) ...[
+                  const _Encabezado('Historial'),
+                  for (final r in historial)
+                    _TarjetaReserva(r: r, alTocar: () => _abrirDetalle(r)),
+                ],
               ],
-              if (historial.isNotEmpty) ...[
-                const _Encabezado('Historial'),
-                for (final r in historial)
-                  _TarjetaReserva(r: r, alTocar: () => _abrirDetalle(r)),
-              ],
-            ],
+            ),
           );
         },
       ),

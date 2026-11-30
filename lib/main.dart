@@ -34,6 +34,37 @@ class ColoresDogTrips {
   static const arena = Color(0xFFF6F3EB);
 }
 
+/// Fotos de stock (Unsplash, uso libre) guardadas como assets.
+/// Autores y enlaces en assets/CREDITOS_FOTOS.md.
+class FotosDogTrips {
+  static const _carpeta = 'assets/imagenes/fotos';
+  static const paseoCiudad = '$_carpeta/paseo_ciudad.jpg';
+  static const paseoLago = '$_carpeta/paseo_lago.jpg';
+  static const corgiFeliz = '$_carpeta/corgi_feliz.jpg';
+  static const corgiPuente = '$_carpeta/corgi_puente.jpg';
+  static const perroJuega = '$_carpeta/perro_juega.jpg';
+
+  /// Portada del perfil de un paseador. Se elige con el id (residuo de la
+  /// division) para que cada paseador tenga siempre la misma.
+  static String portadaDe(int id) =>
+      const [paseoLago, paseoCiudad, corgiPuente, perroJuega][id % 4];
+}
+
+/// Fondo de los encabezados: una foto cubierta por una capa navy al 72 %.
+/// Se ve la foto, pero el texto blanco encima se sigue leyendo.
+BoxDecoration encabezadoConFoto(String foto) => BoxDecoration(
+  color: ColoresDogTrips.navy,
+  borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
+  image: DecorationImage(
+    image: AssetImage(foto),
+    fit: BoxFit.cover,
+    colorFilter: ColorFilter.mode(
+      ColoresDogTrips.navy.withValues(alpha: 0.72),
+      BlendMode.srcOver,
+    ),
+  ),
+);
+
 /// Nombres de rutas en constantes, no como texto suelto.
 ///
 /// Un nombre mal escrito dentro de un pushNamed falla en tiempo de ejecucion, y

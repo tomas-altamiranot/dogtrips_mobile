@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 import '../datos/base_datos.dart';
+import '../datos/sincronizador.dart';
 import '../main.dart';
 import '../modelos/mascota.dart';
 import '../modelos/reserva.dart';
@@ -181,7 +182,7 @@ class _PantallaNuevaReservaState extends State<PantallaNuevaReserva> {
         duracionMin: _duracion,
         instrucciones: _instrucciones.text.trim(),
       );
-      await BaseDatos.instancia.insertarReserva(reserva, perros);
+      await Sincronizador.instancia.reservar(reserva, perros);
       if (!mounted) return;
 
       _avisar('¡Listo! Tu paseo quedó confirmado.');

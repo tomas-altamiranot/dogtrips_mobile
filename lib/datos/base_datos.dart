@@ -48,13 +48,16 @@ class BaseDatos {
   /// Version 3: una reserva puede llevar varios perros (tabla reserva_mascotas)
   ///            y las habilidades del paseador pasan a guardarse en JSON.
   /// Version 4: login con PIN y huella (columnas nuevas en la tabla dueno).
-  static const _version = 4;
+  /// Version 5: conexion con el servidor. Mascotas y reservas guardan su id
+  ///            remoto, y la tabla sesion_api guarda el token del dueno.
+  static const _version = 5;
 
   static const tablaDueno = 'dueno';
   static const tablaMascotas = 'mascotas';
   static const tablaPaseadores = 'paseadores';
   static const tablaReservas = 'reservas';
   static const tablaReservaMascotas = 'reserva_mascotas';
+  static const tablaSesionApi = 'sesion_api';
 
   Database? _db;
 
@@ -116,6 +119,7 @@ class BaseDatos {
     await _crearTablasReservas(db);
     await _crearTablaDueno(db);
     await _agregarColumnasSeguridad(db);
+    await _migrarAVersion5(db);
     await _sembrarPaseadores(db);
   }
 
@@ -165,6 +169,30 @@ class BaseDatos {
     if (anterior < 2) await _crearTablaDueno(db);
     if (anterior < 3) await _migrarAVersion3(db);
     if (anterior < 4) await _agregarColumnasSeguridad(db);
+    if (anterior < 5) await _migrarAVersion5(db);
+  }
+
+  /// Version 5: lo necesario para hablar con el servidor.
+  ///
+  /// remoto_id es el "numero de folio" que el servidor le dio a cada mascota y
+  /// reserva. El id local y el remoto son distintos porque cada base cuenta
+  /// por su lado; esta columna es el puente entre las dos.
+  Future<void> _migrarAVersion5(Database db) async {
+    for (final tabla in [tablaMascotas, tablaReservas]) {
+      final columnas = await db.rawQuery('PRAGMA table_info($tabla)');
+      if (!columnas.any((c) => c['name'] == 'remoto_id')) {
+        await db.execute('ALTER TABLE $tabla ADD COLUMN remoto_id INTEGER');
+      }
+    }
+    // Una sola fila, como la tabla dueno: un telefono, una cuenta.
+    // El token es la "llave" que el servidor entrego al registrarse.
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $tablaSesionApi (
+        id        INTEGER PRIMARY KEY CHECK (id = 1),
+        dueno_id  INTEGER NOT NULL,
+        token     TEXT    NOT NULL
+      )
+    ''');
   }
 
   Future<void> _migrarAVersion3(Database db) async {
@@ -314,7 +342,11 @@ class BaseDatos {
       final db = await _base;
       await db.update(
         tablaMascotas,
-        m.aMapa()..remove('id'),
+        // remoto_id no se toca al editar: el formulario no lo conoce y lo
+        // borraria, perdiendo el enlace con el servidor.
+        m.aMapa()
+          ..remove('id')
+          ..remove('remoto_id'),
         where: 'id = ?',
         whereArgs: [m.id],
       );
@@ -345,9 +377,94 @@ class BaseDatos {
     }
   }
 
+  /// Anota el id que el servidor le dio a una mascota ya subida.
+  Future<void> marcarMascotaSubida(int id, int remotoId) async {
+    try {
+      final db = await _base;
+      await db.update(
+        tablaMascotas,
+        {'remoto_id': remotoId},
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+    } catch (e) {
+      throw ErrorDeDatos('No se pudo actualizar la mascota.', e);
+    }
+  }
+
+  // ───────────────────────────────────────────────────────────────────────
+  // Sesion con el servidor
+  // ───────────────────────────────────────────────────────────────────────
+
+  /// (id del dueno en el servidor, token), o null si aun no se registra.
+  Future<(int, String)?> leerSesion() async {
+    try {
+      final db = await _base;
+      final filas = await db.query(tablaSesionApi, limit: 1);
+      if (filas.isEmpty) return null;
+      return (filas.first['dueno_id'] as int, filas.first['token'] as String);
+    } catch (e) {
+      throw ErrorDeDatos('No se pudo leer la sesión.', e);
+    }
+  }
+
+  Future<void> guardarSesion(int duenoId, String token) async {
+    try {
+      final db = await _base;
+      await db.insert(tablaSesionApi, {
+        'id': 1,
+        'dueno_id': duenoId,
+        'token': token,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+    } catch (e) {
+      throw ErrorDeDatos('No se pudo guardar la sesión.', e);
+    }
+  }
+
+  /// Borra el token y los ids remotos de las mascotas. Se usa cuando el
+  /// servidor ya no reconoce la cuenta: la app se vuelve a registrar y sube
+  /// otra vez a los perros. Las reservas viejas conservan su historial.
+  Future<void> olvidarServidor() async {
+    try {
+      final db = await _base;
+      await db.transaction((txn) async {
+        await txn.delete(tablaSesionApi);
+        await txn.update(tablaMascotas, {'remoto_id': null});
+      });
+    } catch (e) {
+      throw ErrorDeDatos('No se pudo reiniciar la sesión.', e);
+    }
+  }
+
   // ───────────────────────────────────────────────────────────────────────
   // Paseadores
   // ───────────────────────────────────────────────────────────────────────
+
+  /// Copia a SQLite los paseadores que mando el servidor.
+  ///
+  /// Se actualiza fila por fila (UPDATE y, si no existia, INSERT) en vez de
+  /// borrar y volver a llenar: las reservas guardadas apuntan a estos ids con
+  /// una llave foranea, y borrar un paseador con reservas romperia esa liga.
+  /// Todo va en una transaccion: o se actualizan todos o ninguno.
+  Future<void> guardarPaseadores(List<Paseador> paseadores) async {
+    try {
+      final db = await _base;
+      await db.transaction((txn) async {
+        for (final pas in paseadores) {
+          final fila = pas.aMapa();
+          final cambiadas = await txn.update(
+            tablaPaseadores,
+            fila,
+            where: 'id = ?',
+            whereArgs: [pas.id],
+          );
+          if (cambiadas == 0) await txn.insert(tablaPaseadores, fila);
+        }
+      });
+    } catch (e) {
+      throw ErrorDeDatos('No se pudieron guardar los paseadores.', e);
+    }
+  }
 
   Future<List<Paseador>> listarPaseadores() async {
     try {
@@ -520,6 +637,25 @@ class BaseDatos {
         {'estado': estado.name},
         where: 'id = ?',
         whereArgs: [id],
+      );
+    } catch (e) {
+      throw ErrorDeDatos('No se pudo actualizar la reserva.', e);
+    }
+  }
+
+  /// Pone el estado que dice el servidor (por ejemplo, una reserva que un
+  /// administrador cancelo desde la interfaz de Streamlit).
+  Future<void> actualizarEstadoPorRemoto(
+    int remotoId,
+    EstadoReserva estado,
+  ) async {
+    try {
+      final db = await _base;
+      await db.update(
+        tablaReservas,
+        {'estado': estado.name},
+        where: 'remoto_id = ?',
+        whereArgs: [remotoId],
       );
     } catch (e) {
       throw ErrorDeDatos('No se pudo actualizar la reserva.', e);

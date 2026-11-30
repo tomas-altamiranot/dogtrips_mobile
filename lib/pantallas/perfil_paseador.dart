@@ -34,11 +34,8 @@ class PantallaPerfilPaseador extends StatelessWidget {
         children: [
           // ── Encabezado ──────────────────────────────────────────────────
           Container(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-            decoration: const BoxDecoration(
-              color: ColoresDogTrips.navy,
-              borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
-            ),
+            padding: const EdgeInsets.fromLTRB(20, 28, 20, 32),
+            decoration: encabezadoConFoto(FotosDogTrips.portadaDe(_p.id ?? 0)),
             child: Column(
               children: [
                 // Misma etiqueta que en la tarjeta del mapa: el circulo pequeno

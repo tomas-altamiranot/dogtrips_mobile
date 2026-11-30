@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../datos/base_datos.dart';
+import '../datos/sincronizador.dart';
 import '../main.dart';
 import '../modelos/dueno.dart';
 
@@ -39,7 +40,7 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
     setState(() => _guardando = true);
     try {
       final dueno = Dueno(nombre: _nombre.text.trim());
-      await BaseDatos.instancia.guardarDueno(dueno);
+      await Sincronizador.instancia.registrarDueno(dueno);
       if (!mounted) return;
 
       // Segundo paso de crear la cuenta: el PIN y, si se quiere, la huella.

@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../datos/base_datos.dart';
+import '../datos/sincronizador.dart';
 import '../main.dart';
 import '../modelos/mascota.dart';
 import '../modelos/paseador.dart';
@@ -87,10 +88,12 @@ class _PantallaMapaPaseadoresState extends State<PantallaMapaPaseadores> {
     }
 
     final centro = punto ?? _meridaCentro;
-    final paseadores = await BaseDatos.instancia.paseadoresCercaDe(
-      centro.latitude,
-      centro.longitude,
-    );
+    // Del servidor si hay red; si no, del archivo de cache o de SQLite.
+    final (paseadores, avisoDatos) = await Sincronizador.instancia
+        .paseadoresCercaDe(centro.latitude, centro.longitude);
+    if (avisoDatos != null) {
+      aviso = aviso == null ? avisoDatos : '$aviso · $avisoDatos';
+    }
 
     // La lista ya viene ordenada por cercania; aqui solo se parte en dos.
     bool dentro(Paseador pas) =>

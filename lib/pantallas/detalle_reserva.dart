@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../datos/base_datos.dart';
+import '../datos/sincronizador.dart';
 import '../main.dart';
 import '../modelos/reserva.dart';
 import 'avatar_mascota.dart';
@@ -69,10 +70,7 @@ class _PantallaDetalleReservaState extends State<PantallaDetalleReserva> {
 
     setState(() => _cancelando = true);
     try {
-      await BaseDatos.instancia.cambiarEstadoReserva(
-        _reserva.id!,
-        EstadoReserva.cancelada,
-      );
+      await Sincronizador.instancia.cancelarReserva(_reserva);
       if (!mounted) return;
       setState(() {
         _reserva = _reserva.copiarCon(estado: EstadoReserva.cancelada);

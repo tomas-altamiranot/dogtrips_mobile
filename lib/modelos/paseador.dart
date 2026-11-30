@@ -76,6 +76,25 @@ class Paseador {
     'habilidades': jsonEncode(habilidades),
   };
 
+  /// Desde el JSON del API (y del archivo de cache, que guarda ese mismo JSON).
+  ///
+  /// Es distinto de [Paseador.desdeMapa] porque JSON si tiene booleanos y
+  /// listas: "verificado" llega como true/false y "habilidades" como lista,
+  /// no como 1/0 ni como texto.
+  factory Paseador.desdeJson(Map<String, dynamic> j) => Paseador(
+    id: j['id'] as int,
+    nombre: j['nombre'] as String,
+    zona: j['zona'] as String,
+    latitud: (j['latitud'] as num).toDouble(),
+    longitud: (j['longitud'] as num).toDouble(),
+    calificacion: (j['calificacion'] as num).toDouble(),
+    paseosHechos: j['paseos_hechos'] as int,
+    tarifaHora: (j['tarifa_hora'] as num).toDouble(),
+    experienciaMeses: j['experiencia_meses'] as int,
+    verificado: j['verificado'] as bool,
+    habilidades: List<String>.from(j['habilidades'] as List? ?? const []),
+  );
+
   factory Paseador.desdeMapa(Map<String, Object?> m) {
     return Paseador(
       id: m['id'] as int?,

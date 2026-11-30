@@ -97,6 +97,10 @@ class Reserva {
   /// del paseador, las reservas viejas deben conservar el precio pactado.
   final double costoEstimado;
 
+  /// Id de la reserva en el servidor. Las reservas del 2.o parcial, hechas
+  /// antes de que existiera el servidor, lo tienen en null: solo viven aqui.
+  final int? remotoId;
+
   const Reserva({
     this.id,
     required this.paseadorId,
@@ -105,6 +109,7 @@ class Reserva {
     this.instrucciones = '',
     this.estado = EstadoReserva.pendiente,
     required this.costoEstimado,
+    this.remotoId,
   });
 
   /// Arma una reserva calculando el costo a partir de los perros y el paseador.
@@ -158,15 +163,33 @@ class Reserva {
           estado == EstadoReserva.confirmada) &&
       fechaHora.isAfter(DateTime.now());
 
-  Reserva copiarCon({int? id, EstadoReserva? estado}) => Reserva(
+  Reserva copiarCon({
+    int? id,
+    EstadoReserva? estado,
+    double? costoEstimado,
+    int? remotoId,
+  }) => Reserva(
     id: id ?? this.id,
     paseadorId: paseadorId,
     fechaHora: fechaHora,
     duracionMin: duracionMin,
     instrucciones: instrucciones,
     estado: estado ?? this.estado,
-    costoEstimado: costoEstimado,
+    costoEstimado: costoEstimado ?? this.costoEstimado,
+    remotoId: remotoId ?? this.remotoId,
   );
+
+  /// Lo que se manda al API para reservar. No incluye el costo: el servidor
+  /// lo recalcula con la misma formula y ese es el que vale.
+  /// La fecha va en ISO 8601 con zona horaria (toUtc), asi el servidor sabe
+  /// exactamente que instante es sin importar en que pais este.
+  Map<String, Object?> aJsonApi(List<int> mascotaIdsRemotos) => {
+    'paseador_id': paseadorId,
+    'inicio': fechaHora.toUtc().toIso8601String(),
+    'duracion_min': duracionMin,
+    'mascota_ids': mascotaIdsRemotos,
+    'instrucciones': instrucciones,
+  };
 
   // La fecha viaja como milisegundos desde 1970: es un entero, es exacto, y se
   // ordena correctamente sin convertir nada.
@@ -178,6 +201,7 @@ class Reserva {
     'instrucciones': instrucciones,
     'estado': estado.name,
     'costo_estimado': costoEstimado,
+    'remoto_id': remotoId,
   };
 
   factory Reserva.desdeMapa(Map<String, Object?> m) => Reserva(
@@ -188,6 +212,7 @@ class Reserva {
     instrucciones: (m['instrucciones'] as String?) ?? '',
     estado: EstadoReserva.desdeTexto(m['estado'] as String?),
     costoEstimado: (m['costo_estimado'] as num).toDouble(),
+    remotoId: m['remoto_id'] as int?,
   );
 }
 
